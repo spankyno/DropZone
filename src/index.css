@@ -1,6 +1,17 @@
 @import "tailwindcss";
 
+/* Class-based dark mode (toggle works by adding/removing .dark on <html>) */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @layer base {
+  html {
+    color-scheme: dark;
+  }
+
+  html:not(.dark) {
+    color-scheme: light;
+  }
+
   body {
     font-family: 'Plus Jakarta Sans', sans-serif;
     overflow-x: hidden;
