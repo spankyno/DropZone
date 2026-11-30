@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "installCommand": "npm install --legacy-peer-deps --no-fund --no-audit",
   "buildCommand": "npm run build:client",
   "outputDirectory": "dist",
   "framework": "vite",
