@@ -34,20 +34,22 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose }) => {
           </button>
         </div>
 
-        {/* Hero image — WebP + JPEG fallback, scaled */}
-        <div className="mb-6 rounded-2xl overflow-hidden border border-slate-200 dark:border-white/10 shadow-lg bg-slate-100 dark:bg-slate-950/50">
-          <picture>
-            <source srcSet="/og-image.webp" type="image/webp" />
-            <img
-              src="/og-image.jpg"
-              alt="DropZone — Comparte archivos. Directo. Privado. Transferencia cifrada P2P entre dispositivos."
-              width={1200}
-              height={630}
-              className="w-full h-auto object-cover object-center max-h-[220px] sm:max-h-[280px]"
-              loading="lazy"
-              decoding="async"
-            />
-          </picture>
+        {/* Hero image — full image visible, modest size */}
+        <div className="mb-6 flex justify-center">
+          <div className="w-full max-w-md rounded-2xl overflow-hidden border border-slate-200 dark:border-white/10 shadow-lg bg-slate-100 dark:bg-slate-950/50">
+            <picture>
+              <source srcSet="/og-image.webp" type="image/webp" />
+              <img
+                src="/og-image.jpg"
+                alt="DropZone — Comparte archivos. Directo. Privado. Transferencia cifrada P2P entre dispositivos."
+                width={1200}
+                height={630}
+                className="w-full h-auto object-contain object-center max-h-[160px] sm:max-h-[200px]"
+                loading="lazy"
+                decoding="async"
+              />
+            </picture>
+          </div>
         </div>
 
 
