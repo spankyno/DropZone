@@ -1,0 +1,14 @@
+# Render Blueprint — Web Service (Docker) on free plan
+services:
+  - type: web
+    name: drop-zone
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: CORS_ORIGIN
+        value: "*"

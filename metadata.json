@@ -1,0 +1,6 @@
+{
+  "name": "Drop Zone",
+  "description": "Private, peer-to-peer secure file sharing web application with end-to-end encryption, room codes, QR pairing, and stunning Linear-inspired UI.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
