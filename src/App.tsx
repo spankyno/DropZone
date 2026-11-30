@@ -38,6 +38,7 @@ export default function App() {
   const transfersRef = useRef<ActiveTransfer[]>([]);
   transfersRef.current = transfers;
   const [signalingStatus, setSignalingStatus] = useState<SignalingStatus>('connecting');
+  const [connectionError, setConnectionError] = useState<string | null>(null);
   
   // Modals state
   const [isRoomModalOpen, setIsRoomModalOpen] = useState(false);
@@ -102,6 +103,7 @@ export default function App() {
             await p2pService.sendFiles(peerSocketId, transferId, tx.fileObjects);
           } catch (e) {
             console.error('Error sending files:', e);
+            setConnectionError('La transferencia se interrumpió. El canal P2P se cerró o el peer se desconectó.');
             setTransfers(prev => prev.map(t => t.transferId === transferId ? { ...t, status: 'cancelled' } : t));
           }
         }
@@ -165,8 +167,24 @@ export default function App() {
 
     p2pService.onStatusChange = (status) => {
       setSignalingStatus(status);
+      if (status === 'connected') {
+        setConnectionError(null);
+      } else if (status === 'disconnected') {
+        setConnectionError('Sin conexión al servidor de señalización. Comprueba la red o espera a que Render despierte.');
+      }
     };
     setSignalingStatus(p2pService.status);
+
+    p2pService.onPeerLeft = (peerSocketId) => {
+      setTransfers((prev) =>
+        prev.map((t) =>
+          t.peerSocketId === peerSocketId && (t.status === 'pending' || t.status === 'transferring')
+            ? { ...t, status: 'cancelled' as const }
+            : t
+        )
+      );
+      setConnectionError('Un dispositivo se desconectó. Las transferencias activas con ese peer se interrumpieron.');
+    };
 
     p2pService.init(initialRoom, localDevice);
 
@@ -226,9 +244,16 @@ export default function App() {
     setTransfers(prev => [newTransfer, ...prev]);
 
     try {
+      setConnectionError(null);
       await p2pService.requestTransfer(peerSocketId, transferId, validFiles);
     } catch (e) {
       console.error('Error requesting transfer', e);
+      const msg = e instanceof Error ? e.message : 'Error de conexión';
+      setConnectionError(
+        msg.includes('timeout') || msg.includes('Data channel')
+          ? 'No se pudo abrir el canal P2P (NAT/firewall o peer desconectado). Prueba la misma red Wi‑Fi o reintenta.'
+          : `Error al iniciar la transferencia: ${msg}`
+      );
       setTransfers(prev => prev.map(t => t.transferId === transferId ? { ...t, status: 'cancelled' } : t));
     }
   };
@@ -292,6 +317,49 @@ export default function App() {
     document.body.removeChild(a);
   };
 
+  const handleDismissTransfer = (transferId: string) => {
+    setTransfers((prev) => prev.filter((t) => t.transferId !== transferId));
+  };
+
+  const handleRetryTransfer = async (transferId: string) => {
+    const tx = transfersRef.current.find((t) => t.transferId === transferId);
+    if (!tx?.fileObjects?.length) {
+      setConnectionError('No se puede reintentar: los archivos ya no están en memoria. Vuelve a seleccionarlos.');
+      return;
+    }
+    // Peer still in room?
+    if (!peers.some((p) => p.socketId === tx.peerSocketId)) {
+      setConnectionError('El destinatario ya no está en la sala. Pídele que vuelva a unirse e inténtalo de nuevo.');
+      return;
+    }
+    const newTransferId = uuidv4();
+    setTransfers((prev) =>
+      prev.map((t) =>
+        t.transferId === transferId
+          ? {
+              ...t,
+              transferId: newTransferId,
+              status: 'pending',
+              progress: 0,
+              bytesTransferred: 0,
+              speed: 0,
+              timeLeft: 0,
+            }
+          : t
+      )
+    );
+    try {
+      setConnectionError(null);
+      await p2pService.requestTransfer(tx.peerSocketId, newTransferId, tx.fileObjects);
+    } catch (e) {
+      console.error(e);
+      setConnectionError('Reintento fallido. Comprueba que ambos estáis en la misma sala y con red estable.');
+      setTransfers((prev) =>
+        prev.map((t) => (t.transferId === newTransferId ? { ...t, status: 'cancelled' } : t))
+      );
+    }
+  };
+
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-[#090a0f] text-slate-900 dark:text-slate-100 selection:bg-blue-500 selection:text-white transition-colors duration-300">
       <Navbar
@@ -331,6 +399,26 @@ export default function App() {
                 : 'Comprueba tu red o espera a que el servicio vuelva a estar activo.'}
             </p>
           </div>
+        </div>
+      )}
+
+      {connectionError && signalingStatus === 'connected' && (
+        <div
+          className="mx-4 mt-3 sm:mx-auto sm:max-w-3xl rounded-2xl px-4 py-3 text-sm flex items-start gap-3 border bg-rose-500/10 border-rose-500/30 text-rose-800 dark:text-rose-200"
+          role="alert"
+        >
+          <span className="mt-1.5 w-2.5 h-2.5 rounded-full shrink-0 bg-rose-500" />
+          <div className="flex-1 min-w-0">
+            <p className="font-semibold">Error de conexión P2P</p>
+            <p className="text-xs opacity-90 mt-0.5">{connectionError}</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setConnectionError(null)}
+            className="text-xs font-semibold underline shrink-0 opacity-80 hover:opacity-100"
+          >
+            Cerrar
+          </button>
         </div>
       )}
 
@@ -385,6 +473,8 @@ export default function App() {
         transfers={transfers}
         onCancel={handleCancelTransfer}
         onDownload={handleDownloadFile}
+        onRetry={handleRetryTransfer}
+        onDismiss={handleDismissTransfer}
       />
 
       <InstallPrompt />

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { X, QrCode, Hash, RefreshCw, Copy, Check, ArrowRight } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
+import { ModalShell } from './ModalShell';
 
 interface RoomModalProps {
   isOpen: boolean;
@@ -17,8 +18,6 @@ export const RoomModal: React.FC<RoomModalProps> = ({
 }) => {
   const [customRoom, setCustomRoom] = useState(roomId);
   const [copied, setCopied] = useState(false);
-
-  if (!isOpen) return null;
 
   const handleGenerateRandom = () => {
     const randomCode = Math.floor(100000 + Math.random() * 900000).toString();
@@ -44,8 +43,7 @@ export const RoomModal: React.FC<RoomModalProps> = ({
   const currentUrl = `${window.location.origin}/?room=${roomId}`;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md animate-fadeIn">
-      <div className="relative w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-3xl p-6 shadow-2xl overflow-hidden">
+    <ModalShell isOpen={isOpen} onClose={onClose} titleId="room-modal-title" descriptionId="room-modal-desc" maxWidthClass="max-w-md">
         {/* Glow backdrop */}
         <div className="absolute -top-24 -right-24 w-48 h-48 bg-blue-500/20 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute -bottom-24 -left-24 w-48 h-48 bg-purple-500/20 rounded-full blur-3xl pointer-events-none" />
@@ -56,13 +54,14 @@ export const RoomModal: React.FC<RoomModalProps> = ({
               <QrCode className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-lg font-bold text-slate-900 dark:text-white">Sala y Emparejamiento QR</h3>
+              <h3 id="room-modal-title" className="text-lg font-bold text-slate-900 dark:text-white">Sala y Emparejamiento QR</h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">Conecta dispositivos al instante</p>
             </div>
           </div>
           <button
             onClick={onClose}
             className="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5 transition"
+            aria-label="Cerrar"
           >
             <X className="w-5 h-5" />
           </button>
@@ -127,7 +126,6 @@ export const RoomModal: React.FC<RoomModalProps> = ({
             </button>
           </div>
         </div>
-      </div>
-    </div>
+    </ModalShell>
   );
 };

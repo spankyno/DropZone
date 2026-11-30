@@ -1,5 +1,6 @@
 import React from 'react';
 import { X, ShieldCheck, Zap, Lock, Cpu, Globe, Code, Layers, HelpCircle, Server, Wifi } from 'lucide-react';
+import { ModalShell } from './ModalShell';
 
 interface AboutModalProps {
   isOpen: boolean;
@@ -7,11 +8,9 @@ interface AboutModalProps {
 }
 
 export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose }) => {
-  if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md animate-fadeIn">
-      <div className="relative w-full max-w-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-3xl p-6 sm:p-8 shadow-2xl overflow-hidden max-h-[90vh] overflow-y-auto">
+    <ModalShell isOpen={isOpen} onClose={onClose} titleId="about-modal-title" descriptionId="about-modal-desc" maxWidthClass="max-w-3xl">
         {/* Glow backdrop */}
         <div className="absolute -top-24 -right-24 w-48 h-48 bg-blue-500/20 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute -bottom-24 -left-24 w-48 h-48 bg-purple-500/20 rounded-full blur-3xl pointer-events-none" />
@@ -22,13 +21,14 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose }) => {
               <Cpu className="w-6 h-6" />
             </div>
             <div>
-              <h3 className="text-xl font-extrabold text-slate-900 dark:text-white">Acerca de Drop Zone</h3>
+              <h3 id="about-modal-title" className="text-xl font-extrabold text-slate-900 dark:text-white">Acerca de Drop Zone</h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">Plataforma P2P privada y de ultra alto rendimiento</p>
             </div>
           </div>
           <button
             onClick={onClose}
             className="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5 transition"
+            aria-label="Cerrar"
           >
             <X className="w-5 h-5" />
           </button>
@@ -49,6 +49,20 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose }) => {
             />
           </picture>
         </div>
+
+
+          <div className="rounded-2xl border border-emerald-500/25 bg-emerald-500/5 px-4 py-3 text-sm text-slate-700 dark:text-slate-300">
+            <p className="font-bold text-slate-900 dark:text-white mb-1 flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-emerald-500" />
+              Cifrado de extremo a extremo (WebRTC)
+            </p>
+            <p className="text-xs leading-relaxed opacity-90">
+              Los archivos viajan cifrados con <strong>DTLS/SRTP</strong> entre tu dispositivo y el del destinatario.
+              El servidor solo ayuda a <em>encontraros</em> (señalización); <strong>no ve ni guarda el contenido</strong>.
+              No hace falta definir una clave manual: los navegadores negocian certificados efímeros automáticamente.
+              Una clave de sala opcional sería una capa extra de aplicación; no es necesaria para el cifrado de transporte.
+            </p>
+          </div>
 
         <div className="space-y-6 text-slate-700 dark:text-slate-300">
           <div className="space-y-2">
@@ -147,7 +161,6 @@ export const AboutModal: React.FC<AboutModalProps> = ({ isOpen, onClose }) => {
             Autor: Aitor Sánchez Gutiérrez. © 2026 - Todos los derechos reservados.
           </div>
         </div>
-      </div>
-    </div>
+    </ModalShell>
   );
 };

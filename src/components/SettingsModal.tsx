@@ -3,6 +3,7 @@ import { X, Settings, ShieldCheck, Cpu, Check, History, Trash2, ArrowUpRight, Ar
 import { DeviceInfo } from '../types';
 import { generateRandomDeviceName, formatBytes } from '../utils/deviceUtils';
 import { loadHistory, clearHistory, HistoryEntry } from '../utils/transferHistory';
+import { ModalShell } from './ModalShell';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -39,8 +40,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     }
   }, [isOpen, localDevice.name, localDevice.avatarColor]);
 
-  if (!isOpen) return null;
-
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     if (name.trim()) {
@@ -57,8 +56,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md animate-fadeIn">
-      <div className="relative w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-3xl p-6 shadow-2xl overflow-hidden">
+    <ModalShell isOpen={isOpen} onClose={onClose} titleId="settings-modal-title" descriptionId="settings-modal-desc" maxWidthClass="max-w-md">
         {/* Glow backdrop */}
         <div className="absolute -top-24 -right-24 w-48 h-48 bg-indigo-500/20 rounded-full blur-3xl pointer-events-none" />
 
@@ -68,13 +66,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <Settings className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-lg font-bold text-slate-900 dark:text-white">Configuración del Dispositivo</h3>
+              <h3 id="settings-modal-title" className="text-lg font-bold text-slate-900 dark:text-white">Configuración del Dispositivo</h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">Personaliza cómo te ven los demás</p>
             </div>
           </div>
           <button
             onClick={onClose}
             className="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5 transition"
+            aria-label="Cerrar"
           >
             <X className="w-5 h-5" />
           </button>
@@ -195,7 +194,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </ul>
           )}
         </div>
-      </div>
-    </div>
+    </ModalShell>
   );
 };

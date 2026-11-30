@@ -1,5 +1,5 @@
 import React from 'react';
-import { Download, X, CheckCircle2, Clock, Zap, FileText, ArrowUpRight, ArrowDownLeft } from 'lucide-react';
+import { Download, X, CheckCircle2, Clock, Zap, FileText, ArrowUpRight, ArrowDownLeft, RefreshCw, AlertTriangle } from 'lucide-react';
 import { ActiveTransfer } from '../types';
 import { formatBytes } from '../utils/deviceUtils';
 
@@ -7,12 +7,16 @@ interface ActiveTransfersPanelProps {
   transfers: ActiveTransfer[];
   onCancel: (transferId: string, peerSocketId: string) => void;
   onDownload: (fileUrl: string, fileName: string) => void;
+  onRetry?: (transferId: string) => void;
+  onDismiss?: (transferId: string) => void;
 }
 
 export const ActiveTransfersPanel: React.FC<ActiveTransfersPanelProps> = ({
   transfers,
   onCancel,
   onDownload,
+  onRetry,
+  onDismiss,
 }) => {
   if (transfers.length === 0) return null;
 
@@ -20,7 +24,9 @@ export const ActiveTransfersPanel: React.FC<ActiveTransfersPanelProps> = ({
     <div className="fixed bottom-6 right-6 z-40 w-full max-w-sm space-y-3 pointer-events-auto">
       {transfers.map((tx) => {
         const isCompleted = tx.status === 'completed';
+        const isFailed = tx.status === 'cancelled' || tx.status === 'rejected';
         const isReceiving = tx.direction === 'receive';
+        const canRetry = isFailed && tx.direction === 'send' && Boolean(tx.fileObjects?.length) && onRetry;
 
         return (
           <div
@@ -65,8 +71,34 @@ export const ActiveTransfersPanel: React.FC<ActiveTransfersPanelProps> = ({
               ))}
             </div>
 
-            {/* Progress Bar & Stats */}
-            {!isCompleted ? (
+            {/* Progress / failed / completed */}
+            {isFailed ? (
+              <div className="space-y-2">
+                <div className="flex items-center gap-2 bg-rose-500/10 border border-rose-500/25 rounded-xl px-3 py-2 text-rose-600 dark:text-rose-400 text-xs font-semibold">
+                  <AlertTriangle className="w-4 h-4 shrink-0" />
+                  <span>Transferencia interrumpida (peer offline o canal cerrado)</span>
+                </div>
+                <div className="flex gap-2">
+                  {canRetry && (
+                    <button
+                      type="button"
+                      onClick={() => onRetry?.(tx.transferId)}
+                      className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5" />
+                      Reintentar
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => onDismiss?.(tx.transferId) ?? onCancel(tx.transferId, tx.peerSocketId)}
+                    className="flex-1 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold transition"
+                  >
+                    Descartar
+                  </button>
+                </div>
+              </div>
+            ) : !isCompleted ? (
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-[11px] font-mono text-slate-600 dark:text-slate-300">
                   <div className="flex items-center gap-2">
@@ -82,13 +114,11 @@ export const ActiveTransfersPanel: React.FC<ActiveTransfersPanelProps> = ({
                     <span>{Math.ceil(tx.timeLeft)}s restantes</span>
                   </div>
                 </div>
-
                 <div className="w-full h-2 bg-slate-100 dark:bg-slate-950 rounded-full overflow-hidden p-0.5 border border-slate-200 dark:border-white/5 relative">
                   <div
                     className="h-full bg-gradient-to-r from-blue-500 via-indigo-500 to-purple-500 rounded-full transition-all duration-300 relative overflow-hidden"
                     style={{ width: `${tx.progress}%` }}
                   >
-                    {/* Shimmer effect */}
                     <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent animate-shimmer" />
                   </div>
                 </div>
@@ -101,6 +131,7 @@ export const ActiveTransfersPanel: React.FC<ActiveTransfersPanelProps> = ({
                 </div>
                 {isReceiving && (
                   <button
+                    type="button"
                     onClick={() => {
                       if (tx.files[0] && tx.fileUrl) {
                         onDownload(tx.fileUrl!, tx.files[0].name);

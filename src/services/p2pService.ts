@@ -4,27 +4,32 @@ import { v4 as uuidv4 } from 'uuid';
 
 const CHUNK_SIZE = 64 * 1024; // 64 KB chunks
 
-/** Free STUN + public Open Relay TURN (demo credentials — fine for free/demo). */
-const ICE_SERVERS: RTCIceServer[] = [
-  { urls: 'stun:stun.l.google.com:19302' },
-  { urls: 'stun:stun1.l.google.com:19302' },
-  { urls: 'stun:stun.cloudflare.com:3478' },
-  {
-    urls: 'turn:openrelay.metered.ca:80',
-    username: 'openrelayproject',
-    credential: 'openrelayproject',
-  },
-  {
-    urls: 'turn:openrelay.metered.ca:443',
-    username: 'openrelayproject',
-    credential: 'openrelayproject',
-  },
-  {
-    urls: 'turn:openrelay.metered.ca:443?transport=tcp',
-    username: 'openrelayproject',
-    credential: 'openrelayproject',
-  },
-];
+/** Build ICE list: STUN + optional Metered/custom TURN via env, Open Relay fallback. */
+function buildIceServers(): RTCIceServer[] {
+  const servers: RTCIceServer[] = [
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'stun:stun1.l.google.com:19302' },
+    { urls: 'stun:stun.cloudflare.com:3478' },
+  ];
+
+  const turnUrls = (import.meta.env?.VITE_TURN_URLS as string | undefined)?.trim();
+  const turnUser = (import.meta.env?.VITE_TURN_USERNAME as string | undefined)?.trim();
+  const turnCred = (import.meta.env?.VITE_TURN_CREDENTIAL as string | undefined)?.trim();
+
+  if (turnUrls && turnUser && turnCred) {
+    for (const u of turnUrls.split(',').map((s) => s.trim()).filter(Boolean)) {
+      servers.push({ urls: u, username: turnUser, credential: turnCred });
+    }
+  } else {
+    // Public Open Relay (rate-limited; prefer VITE_TURN_* in production)
+    servers.push(
+      { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
+      { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
+      { urls: 'turn:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' },
+    );
+  }
+  return servers;
+}
 
 interface IncomingBuffer {
   chunks: ArrayBuffer[];
@@ -61,6 +66,8 @@ export class P2PService {
   public onTransferComplete?: (transferId: string, fileName: string, fileUrl: string, fileType: string) => void;
   public onTransferCancel?: (transferId: string) => void;
   public onStatusChange?: (status: SignalingStatus) => void;
+  /** Fired when a peer leaves the room (socket id). */
+  public onPeerLeft?: (peerSocketId: string) => void;
 
   constructor() {
     const savedName = localStorage.getItem('dropzone_device_name');
@@ -161,7 +168,23 @@ export class P2PService {
     });
 
     this.socket.on('room-peers', (peers: DeviceInfo[]) => {
-      this.peers = peers.filter((p) => p.socketId !== this.socket?.id);
+      const next = peers.filter((p) => p.socketId !== this.socket?.id);
+      const prevIds = new Set(this.peers.map((p) => p.socketId));
+      const nextIds = new Set(next.map((p) => p.socketId));
+      for (const id of prevIds) {
+        if (!nextIds.has(id)) {
+          // Peer left: tear down WebRTC and notify UI
+          const pc = this.peerConnections.get(id);
+          if (pc) {
+            pc.close();
+            this.peerConnections.delete(id);
+          }
+          this.dataChannels.delete(id);
+          this.activeReceiveByPeer.delete(id);
+          this.onPeerLeft?.(id);
+        }
+      }
+      this.peers = next;
       this.onPeersUpdate?.(this.peers);
     });
 
@@ -243,7 +266,7 @@ export class P2PService {
       return this.peerConnections.get(targetSocketId)!;
     }
 
-    const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
+    const pc = new RTCPeerConnection({ iceServers: buildIceServers() });
 
     pc.onicecandidate = (event) => {
       if (event.candidate && this.socket) {
@@ -256,6 +279,9 @@ export class P2PService {
     };
 
     pc.onconnectionstatechange = () => {
+      if (pc.connectionState === 'failed' || pc.connectionState === 'disconnected') {
+        this.onPeerLeft?.(targetSocketId);
+      }
       if (pc.connectionState === 'failed' || pc.connectionState === 'closed') {
         this.peerConnections.delete(targetSocketId);
         this.dataChannels.delete(targetSocketId);

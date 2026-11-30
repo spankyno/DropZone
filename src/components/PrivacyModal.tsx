@@ -1,5 +1,6 @@
 import React from 'react';
 import { X, Shield, Mail, Globe, ExternalLink } from 'lucide-react';
+import { ModalShell } from './ModalShell';
 
 interface PrivacyModalProps {
   isOpen: boolean;
@@ -7,11 +8,9 @@ interface PrivacyModalProps {
 }
 
 export const PrivacyModal: React.FC<PrivacyModalProps> = ({ isOpen, onClose }) => {
-  if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md animate-fadeIn">
-      <div className="relative w-full max-w-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-3xl p-6 sm:p-8 shadow-2xl overflow-hidden max-h-[90vh] overflow-y-auto">
+    <ModalShell isOpen={isOpen} onClose={onClose} titleId="privacy-modal-title" descriptionId="privacy-modal-desc" maxWidthClass="max-w-3xl">
         {/* Glow backdrop */}
         <div className="absolute -top-24 -right-24 w-48 h-48 bg-emerald-500/20 rounded-full blur-3xl pointer-events-none" />
 
@@ -21,13 +20,14 @@ export const PrivacyModal: React.FC<PrivacyModalProps> = ({ isOpen, onClose }) =
               <Shield className="w-6 h-6" />
             </div>
             <div>
-              <h3 className="text-xl font-extrabold text-slate-900 dark:text-white">Política de Privacidad</h3>
+              <h3 id="privacy-modal-title" className="text-xl font-extrabold text-slate-900 dark:text-white">Política de Privacidad</h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">Última actualización: 25/11/2026</p>
             </div>
           </div>
           <button
             onClick={onClose}
             className="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5 transition"
+            aria-label="Cerrar"
           >
             <X className="w-5 h-5" />
           </button>
@@ -82,7 +82,6 @@ export const PrivacyModal: React.FC<PrivacyModalProps> = ({ isOpen, onClose }) =
             </p>
           </div>
         </div>
-      </div>
-    </div>
+    </ModalShell>
   );
 };
