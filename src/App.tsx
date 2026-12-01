@@ -194,7 +194,12 @@ export default function App() {
   }, []);
 
   const handleJoinRoom = (newRoomId: string) => {
-    const code = newRoomId.trim().toUpperCase();
+    // Client-side room validation (server also enforces)
+    const code = newRoomId.trim().toUpperCase().slice(0, 64);
+    if (!/^[A-Z0-9][A-Z0-9-]{0,63}$/.test(code)) {
+      setConnectionError('Código de sala no válido. Usa letras, números o guiones.');
+      return;
+    }
     setRoomId(code);
     const newUrl = `${window.location.pathname}?room=${code}`;
     window.history.pushState({ path: newUrl }, '', newUrl);
